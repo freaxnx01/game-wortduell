@@ -9,7 +9,8 @@ A browser word game (Scrabble-style crossword duel) with German dictionary valid
 
 - `index.html` — the entire game (UI + logic in one file)
 - `support.js` — runtime the page loads (required, same directory)
-- `dict/basis.txt` — bundled German word list (~54k common forms), fetched at runtime
+- `dict/basis.txt` — bundled German word list (~42k common forms), fetched at runtime
+- `dict/gesperrt.txt` — block list of words the large runtime list contains but the tournament rules reject (~1,520 entries), fetched at runtime
 - `.nojekyll` — tells GitHub Pages to serve files as-is
 
 ## Rules & word validation
@@ -22,14 +23,14 @@ A browser word game (Scrabble-style crossword duel) with German dictionary valid
   player intended: the main word in the direction it was played, *and* every
   crossing (perpendicular) word each newly placed tile creates. The move is
   only accepted if every one of those words validates.
-- Nothing is invented — see "Word-list credits" below for the two source
-  lists. Neither is curated specifically for Scrabble play. The bundled base
-  list's two-letter entries were checked against the official German Scrabble
-  two-letter word list and invalid ones (mostly abbreviations) removed; at
-  three letters and up, both the base list and the large auto-expanded
-  runtime list (~685k forms) can still contain the odd abbreviation or
-  unusual short form (e.g. "BAE", "DIG") that's technically a valid
-  dictionary entry but doesn't read like a "real" word.
+- The German tournament rules apply as far as free word lists allow: no
+  personal names, no place names, no abbreviations. Brand names only count if
+  they have a plural (Jeep yes, Viagra no). The bundled base list (~42k forms)
+  comes from OpenSubtitles frequency lists and the German-Words-Library
+  (Jonny-exe), cleaned up with the German Wiktionary. On startup a large list
+  (~685k forms, hippler/german-wordlist, used by the word game Tanglet) is
+  loaded as well; a few rare names may remain in it. See "Word-list credits"
+  below for the source lists.
 - In-game, the same information is available from the "Regeln"/"Rules"
   button on the main menu, or the "?" button next to "Menü" during a match.
 
@@ -37,9 +38,17 @@ A browser word game (Scrabble-style crossword duel) with German dictionary valid
 
 - **Google Fonts** (Alegreya / Alegreya Sans) — cosmetic fallback if offline
 - **PeerJS** from unpkg.com + the free PeerJS cloud broker — only needed for the online P2P mode; local & CPU modes work without it
-- **Full dictionary** (~685k word forms) streamed once from `cdn.jsdelivr.net/gh/hippler/german-wordlist@master/words.txt` (fallback: raw.githubusercontent.com), then cached in the browser's IndexedDB. Without it the bundled 54k list is used.
+- **Full dictionary** (~685k word forms) streamed once from `cdn.jsdelivr.net/gh/hippler/german-wordlist@master/words.txt` (fallback: raw.githubusercontent.com), then cached in the browser's IndexedDB. Without it the bundled 42k list is used.
 
 Because `index.html` fetches `dict/basis.txt`, the game must be served over HTTP(S) — opening via `file://` will run but without dictionary validation. Locally: `python3 -m http.server` in this folder.
+
+## Tests
+
+The word lists are covered by Node's built-in test runner:
+
+```
+node --test tests/*.test.cjs
+```
 
 ## Publish with Claude Code
 
@@ -60,6 +69,7 @@ No build, no framework — do not add bundlers or convert the code; deploy the f
 ## Word-list credits
 
 - Basis list derived from OpenSubtitles frequency lists (hermitdave/FrequencyWords, CC-BY) and Jonny-exe/German-Words-Library
+- Basis list and block list cleaned up with the German Wiktionary (extract by kaikki.org, CC BY-SA)
 - Full runtime list: hippler/german-wordlist (word list for word games, based on Markus Enzberger's list, used by Tanglet)
 
 “Scrabble” is a trademark of its respective owners; WORTDUELL is an original implementation and design not affiliated with them.
