@@ -347,7 +347,7 @@ class Component extends DCLogic {
     dictN: 0, fullState: 'idle', toast: null,
     p2pRole: null, p2pCode: '', p2pStatus: '', joinCode: '', hasSave: false, netBusy: false
   };
-  dict = new Set(); uid = 1; reWord = /^[A-ZÄÖÜ]+$/;
+  dict = new Set(); blocked = new Set(); uid = 1; reWord = /^[A-ZÄÖÜ]+$/;
   V = { A:1,B:3,C:4,D:1,E:1,F:4,G:2,H:2,I:1,J:6,K:4,L:2,M:3,N:1,O:2,P:4,Q:10,R:1,S:1,T:1,U:1,V:6,W:3,X:8,Y:10,Z:3,'Ä':6,'Ö':8,'Ü':6,'?':0 };
   DIST = [['E',15],['N',9],['S',7],['I',6],['R',6],['T',6],['U',6],['A',5],['D',4],['H',4],['G',3],['L',3],['O',3],['M',4],['B',2],['W',1],['Z',1],['C',2],['F',2],['K',2],['P',1],['Ä',1],['J',1],['Ü',1],['V',1],['Ö',1],['X',1],['Q',1],['Y',1],['?',2]];
   T = {
@@ -423,9 +423,12 @@ class Component extends DCLogic {
       this.setState({ lang: window.GG_LANG, sound: p.sound !== false, nameP1: p.n1 || '', nameP2: p.n2 || '', diff: p.diff || 'mittel', hasSave: !!localStorage.getItem('wortduell-save') });
     } catch (e) {}
     window.addEventListener('gg-langchange', () => this.setState({ lang: window.GG_LANG }));
-    fetch('dict/basis.txt').then(r => r.text()).then(t => {
+    const blockedReady = fetch('dict/gesperrt.txt').then(r => r.ok ? r.text() : '').catch(() => '')
+      .then(t => { this.blocked = new Set(t.split('\n').filter(Boolean)); });
+    fetch('dict/basis.txt').then(r => r.text()).then(async t => {
       for (const w of t.split('\n')) if (w) this.dict.add(w.trim());
       this.mapDirty = true; this.setState({ dictN: this.dict.size });
+      await blockedReady;
       if (this.props.useFullDictionary ?? true) this.loadFull();
     }).catch(() => this.toast(this.t().dictOff, 'warn'));
   }
@@ -456,7 +459,7 @@ class Component extends DCLogic {
     const lines = text.split('\n'); let i = 0;
     const step = () => {
       const end = Math.min(i + 50000, lines.length);
-      for (; i < end; i++) { const w = lines[i]; if (!w) continue; const u = w.trim().toUpperCase(); if (u.length > 1 && u.length < 16 && this.reWord.test(u)) this.dict.add(u); }
+      for (; i < end; i++) { const w = lines[i]; if (!w) continue; const u = w.trim().toUpperCase(); if (u.length > 1 && u.length < 16 && this.reWord.test(u) && !this.blocked.has(u)) this.dict.add(u); }
       if (i < lines.length) { this.setState({ dictN: this.dict.size }); setTimeout(step, 0); }
       else { this.mapDirty = true; this.setState({ dictN: this.dict.size, fullState: 'ready' }); }
     };
